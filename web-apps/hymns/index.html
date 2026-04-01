@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Songs by Decade</title>
+  <style>
+    :root {
+      --bg: #f5f1e8;
+      --panel: rgba(255, 252, 246, 0.92);
+      --ink: #1d1f1a;
+      --muted: #66655e;
+      --accent: #b55d34;
+      --accent-soft: #dfb18f;
+      --bar: linear-gradient(90deg, #cc774a 0%, #e6c26f 100%);
+      --bar-hover: linear-gradient(90deg, #a74f2d 0%, #d2a848 100%);
+      --shadow: 0 18px 45px rgba(61, 42, 26, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(227, 194, 143, 0.55), transparent 34%),
+        radial-gradient(circle at bottom right, rgba(181, 93, 52, 0.18), transparent 28%),
+        linear-gradient(180deg, #f7f3eb 0%, #efe4d2 100%);
+    }
+
+    .page {
+      width: min(1100px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 40px 0 48px;
+    }
+
+    .hero {
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.5rem, 5vw, 4.6rem);
+      line-height: 0.96;
+      font-weight: 600;
+    }
+
+    .subtitle {
+      max-width: 760px;
+      margin: 16px 0 0;
+      font-size: 1.05rem;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.8fr) minmax(280px, 0.95fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid rgba(83, 63, 43, 0.08);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+
+    .chart-panel {
+      padding: 26px;
+    }
+
+    .detail-panel {
+      padding: 24px;
+      position: sticky;
+      top: 20px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar h2,
+    .detail-panel h2 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 600;
+    }
+
+    .toolbar p,
+    .detail-panel p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .back-button {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 16px;
+      background: #f0e1d2;
+      color: #6e3a21;
+      font: inherit;
+      cursor: pointer;
+      transition: transform 140ms ease, background-color 140ms ease;
+    }
+
+    .back-button:hover,
+    .back-button:focus-visible {
+      background: #ead2bc;
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .chart {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(72px, 108px) minmax(0, 1fr) 64px;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .bar-label,
+    .bar-count {
+      font-size: 0.95rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .bar-button {
+      position: relative;
+      border: 0;
+      border-radius: 16px;
+      height: 44px;
+      cursor: pointer;
+      background: rgba(213, 183, 151, 0.35);
+      overflow: hidden;
+      text-align: left;
+      padding: 0;
+      transition: transform 140ms ease, box-shadow 140ms ease;
+    }
+
+    .bar-button:hover,
+    .bar-button:focus-visible {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(95, 59, 31, 0.14);
+      outline: none;
+    }
+
+    .bar-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      border-radius: inherit;
+      background: var(--bar);
+      transition: width 260ms ease, background 140ms ease;
+    }
+
+    .bar-button:hover .bar-fill,
+    .bar-button:focus-visible .bar-fill,
+    .bar-button.active .bar-fill {
+      background: var(--bar-hover);
+    }
+
+    .bar-text {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      height: 100%;
+      padding: 0 14px;
+      font-size: 0.95rem;
+      color: #2c2119;
+      font-weight: 600;
+    }
+
+    .detail-kicker {
+      margin: 0 0 6px;
+      color: var(--accent);
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .song-list {
+      margin: 18px 0 0;
+      padding-left: 18px;
+      max-height: 60vh;
+      overflow: auto;
+    }
+
+    .song-list li {
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .empty-state {
+      margin-top: 18px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .loading,
+    .error {
+      padding: 24px;
+      border-radius: 18px;
+      background: rgba(255, 252, 246, 0.92);
+      box-shadow: var(--shadow);
+    }
+
+    @media (max-width: 860px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .detail-panel {
+        position: static;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .page {
+        width: min(100% - 20px, 1100px);
+        padding-top: 24px;
+      }
+
+      .chart-panel,
+      .detail-panel {
+        padding: 18px;
+      }
+
+      .bar-row {
+        grid-template-columns: 72px minmax(0, 1fr) 52px;
+        gap: 10px;
+      }
+
+      .bar-button {
+        height: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <p class="eyebrow">Interactive Catalog</p>
+      <h1>Hymns Through the Years</h1>
+      <p class="subtitle">
+        This song list comes from
+        <a href="https://www.singhymnal.com/" target="_blank" rel="noreferrer">the Sing Hymnal</a>.
+        Start with the broad shape of the catalog by decade. Click a decade to drill down into its individual years,
+        then hover any year bar to inspect the songs written in that year.
+      </p>
+    </section>
+
+    <div id="app" class="loading">Loading songs…</div>
+  </main>
+
+  <script>
+    const app = document.getElementById("app");
+
+    const state = {
+      songs: [],
+      view: "decades",
+      selectedDecade: null,
+      hoveredYear: null,
+    };
+
+    fetch("./songs.json")
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("Unable to load songs.json");
+        }
+        return response.json();
+      })
+      .then((songs) => {
+        state.songs = songs
+          .filter((song) => Number.isFinite(song.year) && song.title)
+          .sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
+        render();
+      })
+      .catch((error) => {
+        app.className = "error";
+        app.textContent = error.message;
+      });
+
+    function groupSongs(items, getKey) {
+      const groups = new Map();
+      for (const item of items) {
+        const key = getKey(item);
+        if (!groups.has(key)) {
+          groups.set(key, []);
+        }
+        groups.get(key).push(item);
+      }
+      return Array.from(groups.entries())
+        .map(([key, songs]) => ({ key, songs }))
+        .sort((a, b) => a.key - b.key);
+    }
+
+    function buildDecadeGroups() {
+      return groupSongs(state.songs, (song) => Math.floor(song.year / 10) * 10);
+    }
+
+    function buildYearGroups(decade) {
+      const withinDecade = state.songs.filter((song) => Math.floor(song.year / 10) * 10 === decade);
+      return groupSongs(withinDecade, (song) => song.year);
+    }
+
+    function render() {
+      app.className = "";
+
+      if (state.view === "decades") {
+        renderDecades();
+        return;
+      }
+
+      renderYears();
+    }
+
+    function renderDecades() {
+      const decades = buildDecadeGroups();
+      const totalSongs = state.songs.length;
+      const peak = Math.max(...decades.map((group) => group.songs.length), 1);
+
+      app.innerHTML = `
+        <section class="layout">
+          <section class="panel chart-panel">
+            <div class="toolbar">
+              <div>
+                <h2>By Decade</h2>
+                <p>${totalSongs} songs across ${decades.length} decades</p>
+              </div>
+            </div>
+            <div class="chart">
+              ${decades.map((group) => renderBarRow({
+                label: group.key + "s",
+                count: group.songs.length,
+                width: (group.songs.length / peak) * 100,
+                buttonText: `${group.songs.length} songs`,
+                dataKey: group.key,
+              })).join("")}
+            </div>
+          </section>
+          <aside class="panel detail-panel">
+            <p class="detail-kicker">Overview</p>
+            <h2>Choose a decade</h2>
+            <p>
+              Click any bar to switch from the full catalog view into the yearly breakdown for that decade.
+            </p>
+            <div class="empty-state">
+              The earliest song in this file is from ${state.songs[0]?.year ?? "?"}, and the latest is from
+              ${state.songs[state.songs.length - 1]?.year ?? "?"}.
+            </div>
+          </aside>
+        </section>
+      `;
+
+      for (const button of app.querySelectorAll("[data-decade]")) {
+        button.addEventListener("click", () => {
+          state.selectedDecade = Number(button.dataset.decade);
+          state.hoveredYear = null;
+          state.view = "years";
+          render();
+        });
+      }
+    }
+
+    function renderYears() {
+      const years = buildYearGroups(state.selectedDecade);
+      const peak = Math.max(...years.map((group) => group.songs.length), 1);
+      const activeYear = years.find((group) => group.key === state.hoveredYear) ?? years[0] ?? null;
+
+      if (!state.hoveredYear && activeYear) {
+        state.hoveredYear = activeYear.key;
+      }
+
+      app.innerHTML = `
+        <section class="layout">
+          <section class="panel chart-panel">
+            <div class="toolbar">
+              <div>
+                <h2>${state.selectedDecade}s</h2>
+                <p>${years.length} years with songs in this decade</p>
+              </div>
+              <button class="back-button" type="button" id="back-button">Back to decades</button>
+            </div>
+            <div class="chart">
+              ${years.map((group) => renderBarRow({
+                label: String(group.key),
+                count: group.songs.length,
+                width: (group.songs.length / peak) * 100,
+                buttonText: `${group.songs.length} songs`,
+                dataKey: group.key,
+                active: group.key === state.hoveredYear,
+              })).join("")}
+            </div>
+          </section>
+          <aside class="panel detail-panel">
+            ${renderYearDetail(activeYear)}
+          </aside>
+        </section>
+      `;
+
+      document.getElementById("back-button").addEventListener("click", () => {
+        state.view = "decades";
+        state.selectedDecade = null;
+        state.hoveredYear = null;
+        render();
+      });
+
+      for (const button of app.querySelectorAll("[data-year]")) {
+        const year = Number(button.dataset.year);
+        const activateYear = () => {
+          if (state.hoveredYear !== year) {
+            state.hoveredYear = year;
+            render();
+          }
+        };
+
+        button.addEventListener("mouseenter", activateYear);
+        button.addEventListener("focus", activateYear);
+        button.addEventListener("click", activateYear);
+      }
+    }
+
+    function renderBarRow({ label, count, width, buttonText, dataKey, active = false }) {
+      const dataAttribute = state.view === "decades" ? `data-decade="${dataKey}"` : `data-year="${dataKey}"`;
+
+      return `
+        <div class="bar-row">
+          <div class="bar-label">${label}</div>
+          <button class="bar-button ${active ? "active" : ""}" type="button" ${dataAttribute} aria-label="${label}: ${buttonText}">
+            <span class="bar-fill" style="width: ${Math.max(width, 8)}%"></span>
+            <span class="bar-text">${buttonText}</span>
+          </button>
+          <div class="bar-count">${count}</div>
+        </div>
+      `;
+    }
+
+    function renderYearDetail(group) {
+      if (!group) {
+        return `
+          <p class="detail-kicker">Details</p>
+          <h2>No songs found</h2>
+          <p>This decade does not contain any songs.</p>
+        `;
+      }
+
+      return `
+        <p class="detail-kicker">Year Detail</p>
+        <h2>${group.key}</h2>
+        <p>${group.songs.length} song${group.songs.length === 1 ? "" : "s"} from this year</p>
+        <ol class="song-list">
+          ${group.songs.map((song) => `<li>${escapeHtml(song.title)}</li>`).join("")}
+        </ol>
+      `;
+    }
+
+    function escapeHtml(value) {
+      return value
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+  </script>
+</body>
+</html>
